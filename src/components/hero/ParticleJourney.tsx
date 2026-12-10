@@ -200,6 +200,8 @@ export function ParticleJourney() {
     const gy = new Float32Array(N);
     const gz = new Float32Array(N);
     let globeEl: Element | null = null;
+    // The particles that make up the hero logo; the same particles later form the services globe.
+    let logo: number[] = [];
     let spin = 0;
     const col = new Uint8Array(N);
     const size = new Float32Array(N);
@@ -246,12 +248,14 @@ export function ParticleJourney() {
       for (let y = 0; y < oc.height; y += step)
         for (let x = 0; x < oc.width; x += step) if (data[(y * oc.width + x) * 4 + 3] > 128) pts.push(b.x + x, y);
       hasT.fill(0);
+      if (shape === "mark") logo = [];
       const count = pts.length / 2;
       const use = Math.min(Math.floor(N * 0.75), count);
       const order = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
       for (let k = 0; k < use; k++) {
         const i = order[k];
         const j = Math.floor((k / use) * count) * 2;
+        if (shape === "mark") logo.push(i);
         rx[i] = pts[j] + (Math.random() - 0.5) * 2;
         ry[i] = pts[j + 1] + (Math.random() - 0.5) * 2;
         hasT[i] = 1;
@@ -281,11 +285,13 @@ export function ParticleJourney() {
       if (st.id === "solutions") {
         globeEl = document.querySelector(".svc-globe");
         if (!globeEl) return;
-        const G = Math.min(N, small ? 380 : 760);
+        // The logo breaks apart and its particles travel here to become the globe. (If the page was opened
+        // below the hero and the logo never formed, a similar number of particles is used instead.)
+        const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).sort(() => Math.random() - 0.5).slice(0, Math.floor(N * 0.75));
+        const G = members.length;
         const golden = Math.PI * (3 - Math.sqrt(5));
-        const order = Array.from({ length: N }, (_, j) => j).sort(() => Math.random() - 0.5);
         for (let k = 0; k < G; k++) {
-          const i = order[k];
+          const i = members[k];
           const yy = 1 - (k / (G - 1)) * 2;
           const rr = Math.sqrt(1 - yy * yy);
           gx[i] = Math.cos(golden * k) * rr;
