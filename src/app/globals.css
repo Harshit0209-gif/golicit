@@ -2201,3 +2201,97 @@ html:not(.no-intro) .hero-in {
 .has-particles .agile-figure [data-fill] {
   fill-opacity: var(--fo, 1);
 }
+
+/* ---------- Products: one showcase stage ---------- */
+.pshow {
+  position: relative;
+}
+.pshow-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pshow-stage {
+  padding-block: 2rem 5rem;
+}
+@media (min-width: 64rem) and (min-height: 36rem) {
+  .pshow {
+    height: calc(100svh + 3 * 80svh);
+  }
+  .pshow-anchor {
+    top: calc((var(--i) + 0.5) * 80svh);
+  }
+  .pshow-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding-block: 5.5rem 1.5rem;
+  }
+  .pshow-devices {
+    width: min(100%, calc((100svh - 9rem) * 1.45));
+  }
+}
+.pshow-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.8rem;
+}
+.pshow-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgb(140 165 255 / 0.25);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #b9c6ef;
+  cursor: pointer;
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    background-color 0.3s;
+}
+.pshow-tab-num {
+  font-size: 0.75rem;
+  color: var(--acc);
+}
+.pshow-tab:hover {
+  color: #fff;
+}
+.pshow-tab[aria-selected="true"] {
+  color: #fff;
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  box-shadow: 0 0 24px -10px var(--acc);
+}
+/* The screens and the text dissolve out, then the next product fades in */
+.pshow-screen,
+.pshow-copy {
+  animation: pshow-in 0.6s var(--ease-out-soft) both;
+  transition:
+    opacity 0.42s ease,
+    filter 0.42s ease,
+    scale 0.42s ease;
+}
+.pshow-screen[data-out="true"],
+.pshow-copy[data-out="true"] {
+  opacity: 0;
+  filter: blur(8px);
+  scale: 0.97;
+}
+@keyframes pshow-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    scale: 0.97;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pshow-screen,
+  .pshow-copy {
+    animation: none;
+    transition: none;
+  }
+}

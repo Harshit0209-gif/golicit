@@ -10,7 +10,7 @@ export type Stop = { id: string; side: "left" | "right"; y: number; face: Face; 
 export const STOPS: Stop[] = [
   {
     id: "home",
-    side: "left",
+    side: "right",
     y: 0.88,
     face: "happy",
     text: "Hi, I'm Spark! Want me to show you around? I'll float through the page and explain each part of Golicit.",

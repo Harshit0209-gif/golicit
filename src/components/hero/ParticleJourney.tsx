@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MARK_PATHS } from "../brand/paths";
+import { PRODUCT_SWITCH } from "../sections/ProductLaunch";
 
 /** One soft blue-white, drawn at three brightness levels. */
 const TINT = "#cfdcff";
@@ -204,6 +205,8 @@ export function ParticleJourney() {
     const gz = new Float32Array(N);
     let globeEl: Element | null = null;
     let ringEl: Element | null = null;
+    let devEl: Element | null = null;
+    let outlineTimer = 0;
     // The particles that make up the hero logo; the same particles later form the services globe.
     let logo: number[] = [];
     let spin = 0;
@@ -277,16 +280,67 @@ export function ParticleJourney() {
       });
       return found;
     };
+    /** Spreads the logo's particles evenly along the edges of the laptop screen, its base and the phone. */
+    const outline = () => {
+      if (!devEl) return;
+      const box = devEl.getBoundingClientRect();
+      const rects = [".laptop-screen", ".laptop-base", ".phone"]
+        .map((q) => devEl!.querySelector(q)?.getBoundingClientRect())
+        .filter((r): r is DOMRect => !!r && r.width > 0)
+        .map((r) => ({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }));
+      const total = rects.reduce((sum, r) => sum + 2 * (r.w + r.h), 0);
+      const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).slice(0, Math.floor(N * 0.75));
+      if (!total || !members.length) return;
+      const gap = total / members.length;
+      members.forEach((i, k) => {
+        let d = k * gap;
+        for (const r of rects) {
+          const per = 2 * (r.w + r.h);
+          if (d > per) {
+            d -= per;
+            continue;
+          }
+          if (d < r.w) (gx[i] = r.x + d), (gy[i] = r.y);
+          else if (d < r.w + r.h) (gx[i] = r.x + r.w), (gy[i] = r.y + d - r.w);
+          else if (d < 2 * r.w + r.h) (gx[i] = r.x + r.w - (d - r.w - r.h)), (gy[i] = r.y + r.h);
+          else (gx[i] = r.x), (gy[i] = r.y + r.h - (d - 2 * r.w - r.h));
+          break;
+        }
+        hasT[i] = 4;
+      });
+    };
+    /** When the product changes, the outline swirls while the screens swap, then settles on the new devices. */
+    const onSwitch = () => {
+      if (!devEl || STOPS[current]?.id !== "products") return;
+      const b = devEl.getBoundingClientRect();
+      const cx = b.left + b.width / 2;
+      const cy = b.top + b.height / 2;
+      for (let i = 0; i < N; i++) {
+        if (hasT[i] !== 4) continue;
+        const dx = px[i] - cx;
+        const dy = py[i] - cy;
+        const d = Math.hypot(dx, dy) || 1;
+        vx[i] += (-dy / d) * 7 + (dx / d) * 2;
+        vy[i] += (dx / d) * 7 + (dy / d) * 2;
+      }
+      clearTimeout(outlineTimer);
+      outlineTimer = window.setTimeout(outline, 560);
+    };
     let pending = 0;
     const enter = (i: number) => {
       current = i;
       const st = STOPS[i];
       anchorEl = document.querySelector(st.anchor);
-      alphaGoal = st.id === "home" ? st.alpha : st.id === "solutions" || st.id === "process" ? 0.75 : QUIET;
+      alphaGoal = st.id === "home" ? st.alpha : st.id === "solutions" || st.id === "process" || st.id === "products" ? 0.75 : QUIET;
       hasT.fill(0);
       clearTimeout(pending);
       // The hero gathers into the Golicit logo; the services section into a revolving globe at its centre.
       if (st.id === "home") pending = window.setTimeout(() => form(st, "mark"), still ? 0 : 300);
+      // The products: the same particles outline the laptop and the phone.
+      if (st.id === "products") {
+        devEl = document.querySelector(".pshow-devices");
+        if (devEl) outline();
+      }
       // The agile cycle: the same particles fill its ring and stream around it in the cycle's direction.
       if (st.id === "process") {
         ringEl = document.querySelector(".agile-figure");
@@ -364,6 +418,7 @@ export function ParticleJourney() {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("resize", resize);
+    window.addEventListener(PRODUCT_SWITCH, onSwitch);
     // While the particles run they draw the services globe, so its drawn lines step aside.
     document.documentElement.classList.add("has-particles");
     const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 2400;
@@ -413,6 +468,15 @@ export function ParticleJourney() {
         rcx = g.left + 330 * rs;
         rcy = g.top + 230 * rs;
       }
+      let dlx = 0;
+      let dly = 0;
+      let onDev = false;
+      if (devEl && STOPS[current]?.id === "products") {
+        const b = devEl.getBoundingClientRect();
+        dlx = b.left;
+        dly = b.top;
+        onDev = true;
+      }
       const cs = Math.cos(spin);
       const sn = Math.sin(spin);
       const ct = Math.cos(0.38);
@@ -421,7 +485,12 @@ export function ParticleJourney() {
       for (let i = 0; i < N; i++) {
         let x = px[i];
         let y = py[i];
-        if (hasT[i] === 3 && rs > 0) {
+        if (hasT[i] === 4 && onDev) {
+          vx[i] += (dlx + gx[i] - x) * 0.02 * k;
+          vy[i] += (dly + gy[i] - y) * 0.02 * k;
+          vx[i] *= 0.84;
+          vy[i] *= 0.84;
+        } else if (hasT[i] === 3 && rs > 0) {
           gx[i] -= dt * 0.00018 * gz[i];
           if (gx[i] < RING_FROM) gx[i] += RING_TO - RING_FROM;
           const rad = (122 + gy[i] * 74) * rs;
@@ -483,6 +552,8 @@ export function ParticleJourney() {
       clearTimeout(pending);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", resize);
+      window.removeEventListener(PRODUCT_SWITCH, onSwitch);
+      clearTimeout(outlineTimer);
       document.documentElement.classList.remove("has-particles");
     };
   }, [host]);

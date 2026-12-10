@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import { Logo } from "./brand/Logo";
 import { MARK_PATHS } from "./brand/paths";
 
+/** Set once the intro has started, so it plays a single time per page load even if this component mounts again. */
+let played = false;
+
 /** One soft blue-white at three brightness levels, matching the page particles. */
 const COLORS = ["#cfdcff", "#cfdcff", "#cfdcff"];
 const LEVELS = [0.35, 0.6, 0.95];
@@ -25,6 +28,13 @@ export function Intro() {
     const cv = canvas.current;
     const el = root.current;
     if (!cv || !el) return;
+    // A second mount (development mode runs effects twice; code reloads remount) must not restart it.
+    if (played) {
+      el.dataset.js = "1";
+      el.dataset.stage = "out";
+      return;
+    }
+    played = true;
     // From here the animation drives the curtain, so it never lifts before the logo has formed.
     el.dataset.js = "1";
     const ctx = cv.getContext("2d")!;
@@ -108,7 +118,7 @@ export function Intro() {
       if (t < 1.6) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    // The animation is short and stops by itself; it is not cancelled, so a remount cannot cut it off midway.
   }, []);
 
   return (
