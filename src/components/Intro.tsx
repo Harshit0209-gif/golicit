@@ -11,17 +11,14 @@ const MARK_H = 150;
 /**
  * A short branded opening, shown once per browser session: particles fly in from every side of the screen
  * and gather into the Golicit mark, which then lights up before the curtain lifts.
- * An inline script in the layout adds `no-intro` to <html> before paint when it has already played,
- * so returning visitors never see a flash of it. Reduced-motion visitors never see it.
+ * It plays on every page load. Visitors who ask their device for reduced motion skip it: an inline script in the
+ * layout adds `no-intro` to <html> before paint.
  */
 export function Intro() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem("golicit-intro", "1");
-    } catch {}
     if (document.documentElement.classList.contains("no-intro")) return;
     const cv = canvas.current;
     const el = root.current;
@@ -125,5 +122,4 @@ export function Intro() {
   );
 }
 
-/** Skips the intro after its first showing in a tab, or for reduced motion. Add ?intro to the address to always play it. */
-export const introScript = `try{var f=/[?&]intro(=|&|$)/.test(location.search);if(!f&&(sessionStorage.getItem("golicit-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("no-intro")}catch(e){}`;
+export const introScript = `try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("no-intro")}catch(e){}`;
