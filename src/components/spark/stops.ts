@@ -33,7 +33,7 @@ export const STOPS: Stop[] = [
   {
     id: "products",
     side: "right",
-    y: 0.5,
+    y: 0.15,
     face: "excited",
     text: "Our own platforms! These are real screens from systems running today, on a laptop and on a phone.",
   },

@@ -50,6 +50,7 @@ export function ProductShowcase() {
       const room = el.offsetHeight - window.innerHeight;
       const p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (room || 1)));
       const i = Math.min(N - 1, Math.floor(p * N));
+      el.style.setProperty("--local", Math.min(1, p * N - i).toFixed(3));
       if (i !== current) {
         current = i;
         swap(i);
@@ -94,68 +95,75 @@ export function ProductShowcase() {
       ))}
 
       <div className={`pshow-stage acc-${p.id}`}>
-        <div className="shell grid h-full items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+        <div className="shell grid h-full items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
+          {/* Left: an index of the products, then the current one in detail */}
           <div className="order-2 lg:order-1">
-            <div className="pshow-tabs" role="tablist" aria-label="Our products">
+            <ol className="pshow-index" aria-label="Our products">
               {products.map((x, i) => (
-                <button key={x.id} type="button" role="tab" aria-selected={i === shown} className={`pshow-tab acc-${x.id}`} onClick={() => go(i)}>
-                  <span className="pshow-tab-num">{String(i + 1).padStart(2, "0")}</span>
-                  {x.short}
-                </button>
+                <li key={x.id}>
+                  <button type="button" className={`pshow-item acc-${x.id}`} aria-current={i === shown ? "true" : undefined} onClick={() => go(i)}>
+                    <span className="pshow-item-num">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="pshow-item-name">{x.short}</span>
+                    <span className="pshow-item-line" aria-hidden>
+                      <i />
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ol>
 
             <div key={p.id} className="pshow-copy" data-out={swapping} aria-live="polite">
-              <h3 className="text-[clamp(1.9rem,3vw,2.9rem)] leading-[1.02] font-bold tracking-[-0.04em]">{p.name}</h3>
-              <p className="font-display mt-3 text-[clamp(1.05rem,1.4vw,1.3rem)] font-semibold" style={{ color: "var(--acc)" }}>
-                {p.tagline}
-              </p>
-              <p className="mt-4 max-w-lg leading-relaxed text-mute">{p.problem}</p>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {p.features.slice(0, 4).map((f) => (
-                  <li key={f} className="launch-chip rounded-full px-3 py-1.5 text-[0.82rem] font-semibold">
+              <h3 className="pshow-name">{p.name}</h3>
+              <p className="pshow-tagline">{p.tagline}</p>
+              <p className="pshow-problem">{p.problem}</p>
+              <ul className="pshow-features">
+                {p.features.slice(0, 6).map((f) => (
+                  <li key={f}>
+                    <svg viewBox="0 0 16 16" aria-hidden>
+                      <path d="M3.5 8.5l3 3 6-7" />
+                    </svg>
                     {f}
                   </li>
                 ))}
               </ul>
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div className="pshow-actions">
                 <DemoLink projectType={p.projectType} className="btn launch-btn">
                   Book a demo <span className="arrow" aria-hidden>→</span>
                 </DemoLink>
-                <p className="text-sm text-mute">For {p.audience.join(", ").toLowerCase()}</p>
+                <p className="pshow-for">For {p.audience.join(", ").toLowerCase()}</p>
               </div>
-              <p className="mt-5 flex items-center gap-2 text-xs font-medium text-mute">
-                <span className="size-1.5 rounded-full" style={{ background: "var(--acc)", boxShadow: "0 0 8px var(--acc)" }} />
-                {p.shot ? p.shot.caption : "Sample screens with sample data. Select a module on the laptop to explore it."}
-              </p>
             </div>
           </div>
 
+          {/* Right: the devices, on a stage of light */}
           <div className="order-1 lg:order-2">
-            <div className="launch-devices pshow-devices">
-              <div className="laptop">
-                <div className="laptop-lid">
-                  <div className="laptop-screen">
-                    <span className="laptop-cam" aria-hidden />
-                    <div key={p.id} className="pshow-screen" data-out={swapping}>
-                      {p.shot ? (
-                        <figure className="laptop-shot">
-                          <Image src={p.shot.src} alt={p.shot.alt} fill sizes="(min-width: 64rem) 46rem, 92vw" />
-                        </figure>
-                      ) : (
-                        <ProductScreen product={p} bare />
-                      )}
-                    </div>
+            <div className="pshow-devices">
+              <span className="pshow-glow" aria-hidden />
+              <div className="pshow-laptop">
+                <div className="laptop-screen">
+                  <span className="laptop-cam" aria-hidden />
+                  <div key={p.id} className="pshow-screen" data-out={swapping}>
+                    {p.shot ? (
+                      <figure className="laptop-shot">
+                        <Image src={p.shot.src} alt={p.shot.alt} fill sizes="(min-width: 64rem) 46rem, 92vw" />
+                      </figure>
+                    ) : (
+                      <ProductScreen product={p} bare />
+                    )}
                   </div>
                 </div>
                 <div className="laptop-base" aria-hidden />
               </div>
-              <div className="phone-wrap">
-                <div key={p.id} className="pshow-screen" data-out={swapping}>
+              <div className="pshow-phone">
+                <div key={p.id} className="pshow-screen pshow-screen-phone" data-out={swapping}>
                   {p.mobileShot ? <PhoneShot shot={p.mobileShot} /> : record && <Phone product={p} title={record.name} view={record.view} />}
                 </div>
               </div>
             </div>
+            <p key={p.id} className="pshow-caption" data-out={swapping}>
+              <span aria-hidden />
+              {p.shot ? p.shot.caption : "Sample screens with sample data. Select a module on the laptop to explore it."}
+            </p>
           </div>
         </div>
       </div>

@@ -206,7 +206,6 @@ export function ParticleJourney() {
     let globeEl: Element | null = null;
     let ringEl: Element | null = null;
     let devEl: Element | null = null;
-    let outlineTimer = 0;
     // The particles that make up the hero logo; the same particles later form the services globe.
     let logo: number[] = [];
     let spin = 0;
@@ -280,51 +279,22 @@ export function ParticleJourney() {
       });
       return found;
     };
-    /** Spreads the logo's particles evenly along the edges of the laptop screen, its base and the phone. */
+    /** The products: the logo's particles form a slowly turning platform of light under the devices. */
+    let baseEl: Element | null = null;
     const outline = () => {
       if (!devEl) return;
-      const box = devEl.getBoundingClientRect();
-      const rects = [".laptop-screen", ".laptop-base", ".phone"]
-        .map((q) => devEl!.querySelector(q)?.getBoundingClientRect())
-        .filter((r): r is DOMRect => !!r && r.width > 0)
-        .map((r) => ({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }));
-      const total = rects.reduce((sum, r) => sum + 2 * (r.w + r.h), 0);
+      baseEl = devEl.querySelector(".laptop-base");
       const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).slice(0, Math.floor(N * 0.75));
-      if (!total || !members.length) return;
-      const gap = total / members.length;
       members.forEach((i, k) => {
-        let d = k * gap;
-        for (const r of rects) {
-          const per = 2 * (r.w + r.h);
-          if (d > per) {
-            d -= per;
-            continue;
-          }
-          if (d < r.w) (gx[i] = r.x + d), (gy[i] = r.y);
-          else if (d < r.w + r.h) (gx[i] = r.x + r.w), (gy[i] = r.y + d - r.w);
-          else if (d < 2 * r.w + r.h) (gx[i] = r.x + r.w - (d - r.w - r.h)), (gy[i] = r.y + r.h);
-          else (gx[i] = r.x), (gy[i] = r.y + r.h - (d - 2 * r.w - r.h));
-          break;
-        }
+        gx[i] = ((k * 0.6180339887) % 1) * Math.PI * 2; // angle
+        gy[i] = Math.sqrt(Math.random()); // radius share, even over the area
         hasT[i] = 4;
       });
     };
-    /** When the product changes, the outline swirls while the screens swap, then settles on the new devices. */
+    /** When the product changes, the platform lifts a little and settles again. */
     const onSwitch = () => {
       if (!devEl || STOPS[current]?.id !== "products") return;
-      const b = devEl.getBoundingClientRect();
-      const cx = b.left + b.width / 2;
-      const cy = b.top + b.height / 2;
-      for (let i = 0; i < N; i++) {
-        if (hasT[i] !== 4) continue;
-        const dx = px[i] - cx;
-        const dy = py[i] - cy;
-        const d = Math.hypot(dx, dy) || 1;
-        vx[i] += (-dy / d) * 7 + (dx / d) * 2;
-        vy[i] += (dx / d) * 7 + (dy / d) * 2;
-      }
-      clearTimeout(outlineTimer);
-      outlineTimer = window.setTimeout(outline, 560);
+      for (let i = 0; i < N; i++) if (hasT[i] === 4) vy[i] -= 1.5 + Math.random() * 2.5;
     };
     let pending = 0;
     const enter = (i: number) => {
@@ -470,11 +440,13 @@ export function ParticleJourney() {
       }
       let dlx = 0;
       let dly = 0;
+      let drx = 0;
       let onDev = false;
-      if (devEl && STOPS[current]?.id === "products") {
-        const b = devEl.getBoundingClientRect();
-        dlx = b.left;
-        dly = b.top;
+      if (baseEl && STOPS[current]?.id === "products") {
+        const b = baseEl.getBoundingClientRect();
+        dlx = b.left + b.width / 2;
+        dly = b.bottom + 14;
+        drx = b.width * 0.56;
         onDev = true;
       }
       const cs = Math.cos(spin);
@@ -486,8 +458,10 @@ export function ParticleJourney() {
         let x = px[i];
         let y = py[i];
         if (hasT[i] === 4 && onDev) {
-          vx[i] += (dlx + gx[i] - x) * 0.02 * k;
-          vy[i] += (dly + gy[i] - y) * 0.02 * k;
+          gx[i] += dt * 0.00012;
+          const rr = gy[i] * drx;
+          vx[i] += (dlx + Math.cos(gx[i]) * rr - x) * 0.02 * k;
+          vy[i] += (dly + Math.sin(gx[i]) * rr * 0.12 - y) * 0.02 * k;
           vx[i] *= 0.84;
           vy[i] *= 0.84;
         } else if (hasT[i] === 3 && rs > 0) {
@@ -553,7 +527,6 @@ export function ParticleJourney() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", resize);
       window.removeEventListener(PRODUCT_SWITCH, onSwitch);
-      clearTimeout(outlineTimer);
       document.documentElement.classList.remove("has-particles");
     };
   }, [host]);
