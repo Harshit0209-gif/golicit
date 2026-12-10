@@ -194,7 +194,13 @@ export function ParticleJourney() {
     const vy = new Float32Array(N);
     const rx = new Float32Array(N); // target x in screen space
     const ry = new Float32Array(N); // target y relative to the anchor's top
-    const hasT = new Uint8Array(N);
+    const hasT = new Uint8Array(N); // 0 drifting, 1 part of a flat shape, 2 part of the services globe
+    // Each globe particle's point on a unit sphere.
+    const gx = new Float32Array(N);
+    const gy = new Float32Array(N);
+    const gz = new Float32Array(N);
+    let globeEl: Element | null = null;
+    let spin = 0;
     const col = new Uint8Array(N);
     const size = new Float32Array(N);
     let W = 0;
@@ -267,11 +273,27 @@ export function ParticleJourney() {
       current = i;
       const st = STOPS[i];
       anchorEl = document.querySelector(st.anchor);
-      alphaGoal = st.id === "home" ? st.alpha : QUIET;
+      alphaGoal = st.id === "home" ? st.alpha : st.id === "solutions" ? 0.75 : QUIET;
       hasT.fill(0);
       clearTimeout(pending);
-      // Only the hero gathers into a shape: the Golicit logo.
+      // The hero gathers into the Golicit logo; the services section into a revolving globe at its centre.
       if (st.id === "home") pending = window.setTimeout(() => form(st, "mark"), still ? 0 : 300);
+      if (st.id === "solutions") {
+        globeEl = document.querySelector(".svc-globe");
+        if (!globeEl) return;
+        const G = Math.min(N, small ? 380 : 760);
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        const order = Array.from({ length: N }, (_, j) => j).sort(() => Math.random() - 0.5);
+        for (let k = 0; k < G; k++) {
+          const i = order[k];
+          const yy = 1 - (k / (G - 1)) * 2;
+          const rr = Math.sqrt(1 - yy * yy);
+          gx[i] = Math.cos(golden * k) * rr;
+          gy[i] = yy;
+          gz[i] = Math.sin(golden * k) * rr;
+          hasT[i] = 2;
+        }
+      }
     };
 
     const mouse = { x: -9999, y: -9999, vx: 0, vy: 0 };
@@ -291,12 +313,22 @@ export function ParticleJourney() {
         ctx.globalAlpha = LEVELS[c] * alpha;
         ctx.beginPath();
         for (let i = 0; i < N; i++) {
-          if (col[i] !== c) continue;
+          if (col[i] !== c || hasT[i] === 2) continue;
           ctx.moveTo(px[i] + size[i], py[i]);
           ctx.arc(px[i], py[i], size[i], 0, Math.PI * 2);
         }
         ctx.fill();
       }
+      // The services globe is drawn brighter, so it reads as the centre piece.
+      ctx.globalAlpha = Math.min(1, alpha * 1.25);
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        if (hasT[i] !== 2) continue;
+        const r = size[i] + 0.35;
+        ctx.moveTo(px[i] + r, py[i]);
+        ctx.arc(px[i], py[i], r, 0, Math.PI * 2);
+      }
+      ctx.fill();
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     };
@@ -309,6 +341,8 @@ export function ParticleJourney() {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("resize", resize);
+    // While the particles run they draw the services globe, so its drawn lines step aside.
+    document.documentElement.classList.add("has-particles");
     const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 3300;
     let started = false;
     const go = window.setTimeout(() => (started = true), startDelay);
@@ -335,11 +369,34 @@ export function ParticleJourney() {
         top = Math.max(r.top, 96 - bandTop);
         top = Math.min(top, r.bottom - bandTop - 40);
       }
+      // The services globe: a sphere of particles centred on the globe, slowly turning on a tilted axis.
+      let gcx = 0;
+      let gcy = 0;
+      let gr = 0;
+      if (globeEl && STOPS[current]?.id === "solutions") {
+        const g = globeEl.getBoundingClientRect();
+        gcx = g.left + g.width / 2;
+        gcy = g.top + g.height / 2;
+        gr = (g.width / 2) * 0.96;
+        spin += dt * 0.00032;
+      }
+      const cs = Math.cos(spin);
+      const sn = Math.sin(spin);
+      const ct = Math.cos(0.38);
+      const st2 = Math.sin(0.38);
       const R = small ? 70 : 110;
       for (let i = 0; i < N; i++) {
         let x = px[i];
         let y = py[i];
-        if (hasT[i]) {
+        if (hasT[i] === 2 && gr > 0) {
+          const x1 = gx[i] * cs - gz[i] * sn;
+          const z1 = gx[i] * sn + gz[i] * cs;
+          const y1 = gy[i] * ct - z1 * st2;
+          vx[i] += (gcx + x1 * gr - x) * 0.02 * k;
+          vy[i] += (gcy + y1 * gr - y) * 0.02 * k;
+          vx[i] *= 0.82;
+          vy[i] *= 0.82;
+        } else if (hasT[i] === 1) {
           vx[i] += (rx[i] - x) * 0.006 * k;
           vy[i] += (ry[i] + top - y) * 0.006 * k;
           vx[i] *= 0.88;
@@ -385,6 +442,7 @@ export function ParticleJourney() {
       clearTimeout(pending);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", resize);
+      document.documentElement.classList.remove("has-particles");
     };
   }, [host]);
 

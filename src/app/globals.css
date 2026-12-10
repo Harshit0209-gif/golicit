@@ -2186,3 +2186,11 @@ html:not(.no-intro) .hero-in {
     animation: none;
   }
 }
+
+/* When the page particles run, they form the services globe; the drawn globe steps aside. */
+.has-particles .svc-globe-line {
+  display: none;
+}
+.has-particles .svc-globe {
+  fill: rgb(10 16 48 / 0.35);
+}
