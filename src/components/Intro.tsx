@@ -125,4 +125,5 @@ export function Intro() {
   );
 }
 
-export const introScript = `try{if(sessionStorage.getItem("golicit-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("no-intro")}catch(e){}`;
+/** Skips the intro after its first showing in a tab, or for reduced motion. Add ?intro to the address to always play it. */
+export const introScript = `try{var f=/[?&]intro(=|&|$)/.test(location.search);if(!f&&(sessionStorage.getItem("golicit-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("no-intro")}catch(e){}`;
