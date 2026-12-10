@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MARK_PATHS } from "../brand/paths";
+import { products } from "@/content/site";
 import { PRODUCT_SWITCH } from "../sections/ProductLaunch";
 
 /** One soft blue-white, drawn at three brightness levels. */
@@ -279,22 +280,137 @@ export function ParticleJourney() {
       });
       return found;
     };
-    /** The products: the logo's particles form a slowly turning platform of light under the devices. */
-    let baseEl: Element | null = null;
-    const outline = () => {
-      if (!devEl) return;
-      baseEl = devEl.querySelector(".laptop-base");
-      const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).slice(0, Math.floor(N * 0.75));
-      members.forEach((i, k) => {
-        gx[i] = ((k * 0.6180339887) % 1) * Math.PI * 2; // angle
-        gy[i] = Math.sqrt(Math.random()); // radius share, even over the area
-        hasT[i] = 4;
+    /*
+     * The products. The logo's particles take the colours of the product's laptop screen and fly in to rebuild it
+     * as a mosaic; the sharp screen then fades in over it. On a product change the mosaic re-forms as the next
+     * screen. Once built, a few faint particles stream back and forth between the laptop and the phone.
+     */
+    const cr = new Uint8Array(N);
+    const cg = new Uint8Array(N);
+    const cb = new Uint8Array(N);
+    let cell = 4;
+    let mosaicAt = 0; // when the current mosaic was laid out (ms, page clock)
+    let streamOn = false;
+    const pixelCache = new Map<string, HTMLCanvasElement>();
+
+    /** The product's screen as a small picture: the real screenshot, or a drawn version of the sample screen. */
+    const picture = (idx: number): Promise<HTMLCanvasElement> => {
+      const p = products[idx];
+      const key = p.id;
+      const hit = pixelCache.get(key);
+      if (hit) return Promise.resolve(hit);
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 200;
+      const o = c.getContext("2d")!;
+      if (!p.shot) {
+        // Legal: its sample screen, drawn simply (sidebar, a highlighted module, table rows, stage chips).
+        o.fillStyle = "#0d0b1a";
+        o.fillRect(0, 0, 320, 200);
+        o.fillStyle = "#15132b";
+        o.fillRect(0, 0, 82, 200);
+        o.fillStyle = "#3a2f7a";
+        o.fillRect(8, 28, 66, 14);
+        for (let r = 0; r < 4; r++) {
+          o.fillStyle = "#2a2645";
+          o.fillRect(12, 52 + r * 20, 44, 5);
+        }
+        o.fillStyle = "#e9e6ff";
+        o.fillRect(100, 24, 70, 9);
+        o.fillStyle = "#6b6790";
+        o.fillRect(100, 40, 120, 5);
+        for (let r = 0; r < 5; r++) {
+          const y = 70 + r * 24;
+          o.fillStyle = "#1f1c36";
+          o.fillRect(100, y + 16, 200, 1.5);
+          o.fillStyle = "#b9b5d9";
+          o.fillRect(100, y + 4, 26, 6);
+          o.fillRect(146, y + 4, 34, 6);
+          o.fillRect(200, y + 4, 26, 6);
+          o.fillStyle = "#a78bfa";
+          o.fillRect(250, y + 2, 40, 10);
+        }
+        pixelCache.set(key, c);
+        return Promise.resolve(c);
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          // The laptop shows the screenshot cropped like the page does: cover, aligned to the top.
+          const k = Math.max(320 / img.naturalWidth, 200 / img.naturalHeight);
+          const w = img.naturalWidth * k;
+          o.drawImage(img, (320 - w) / 2, 0, w, img.naturalHeight * k);
+          pixelCache.set(key, c);
+          resolve(c);
+        };
+        img.onerror = () => resolve(c);
+        img.src = p.shot!.src;
       });
     };
-    /** When the product changes, the platform lifts a little and settles again. */
-    const onSwitch = () => {
+
+    const screenEl = () => devEl?.querySelector(".pshow-laptop .laptop-screen") ?? null;
+    let screenInset = { l: 0, t: 0, r: 0, b: 0 };
+    let shownProduct = 0;
+    let builtTimer = 0;
+
+    const buildScreen = (idx: number) => {
+      shownProduct = idx;
+      streamOn = false;
+      // The sharp screen waits until the particle mosaic has formed (see .pshow-devices[data-built]).
+      clearTimeout(builtTimer);
+      devEl?.removeAttribute("data-built");
+      const el = screenEl();
+      if (!el) return;
+      const cs = getComputedStyle(el);
+      screenInset = { l: parseFloat(cs.borderLeftWidth), t: parseFloat(cs.borderTopWidth), r: parseFloat(cs.borderRightWidth), b: parseFloat(cs.borderBottomWidth) };
+      const rect = el.getBoundingClientRect();
+      const w = rect.width - screenInset.l - screenInset.r;
+      const h = rect.height - screenInset.t - screenInset.b;
+      const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).slice(0, Math.floor(N * 0.75));
+      const n = members.length;
+      if (!n || w <= 0 || h <= 0) return;
+      const cols = Math.max(4, Math.round(Math.sqrt((n * w) / h)));
+      const rows = Math.max(3, Math.floor(n / cols));
+      cell = Math.min(w / cols, h / rows);
+      picture(idx).then((pic) => {
+        if (shownProduct !== idx) return;
+        const data = pic.getContext("2d")!.getImageData(0, 0, pic.width, pic.height).data;
+        members.forEach((i, k) => {
+          const cx = k % cols;
+          const cy = Math.floor(k / cols);
+          if (cy >= rows) {
+            hasT[i] = 0; // the few left over drift with the background
+            return;
+          }
+          gx[i] = (cx + 0.5) * (w / cols);
+          gy[i] = (cy + 0.5) * (h / rows);
+          const sx = Math.min(pic.width - 1, Math.floor(((cx + 0.5) / cols) * pic.width));
+          const sy = Math.min(pic.height - 1, Math.floor(((cy + 0.5) / rows) * pic.height));
+          const o = (sy * pic.width + sx) * 4;
+          cr[i] = data[o];
+          cg[i] = data[o + 1];
+          cb[i] = data[o + 2];
+          hasT[i] = 4;
+        });
+        mosaicAt = performance.now();
+        builtTimer = window.setTimeout(() => devEl?.setAttribute("data-built", ""), 1100);
+        // A few background particles become the sync stream between the laptop and the phone.
+        let added = 0;
+        for (let i = 0; i < N && added < (small ? 24 : 48); i++) {
+          if (hasT[i] !== 0) continue;
+          gx[i] = Math.random(); // position along the path
+          gy[i] = Math.random() < 0.5 ? 1 : -1; // direction
+          gz[i] = 0.25 + Math.random() * 0.25; // speed
+          hasT[i] = 5;
+          added++;
+        }
+      });
+    };
+    const onSwitch = (e: Event) => {
       if (!devEl || STOPS[current]?.id !== "products") return;
-      for (let i = 0; i < N; i++) if (hasT[i] === 4) vy[i] -= 1.5 + Math.random() * 2.5;
+      const idx = (e as CustomEvent<number>).detail ?? 0;
+      for (let i = 0; i < N; i++) if (hasT[i] === 5) hasT[i] = 0;
+      buildScreen(idx);
     };
     let pending = 0;
     const enter = (i: number) => {
@@ -306,10 +422,12 @@ export function ParticleJourney() {
       clearTimeout(pending);
       // The hero gathers into the Golicit logo; the services section into a revolving globe at its centre.
       if (st.id === "home") pending = window.setTimeout(() => form(st, "mark"), still ? 0 : 300);
-      // The products: the same particles outline the laptop and the phone.
+      // The products: the same particles rebuild the laptop screen.
       if (st.id === "products") {
         devEl = document.querySelector(".pshow-devices");
-        if (devEl) outline();
+        const items = [...document.querySelectorAll(".pshow-item")];
+        const idx = Math.max(0, items.findIndex((b) => b.getAttribute("aria-current") === "true"));
+        if (devEl) buildScreen(idx);
       }
       // The agile cycle: the same particles fill its ring and stream around it in the cycle's direction.
       if (st.id === "process") {
@@ -366,11 +484,34 @@ export function ParticleJourney() {
         }
         ctx.fill();
       }
-      // The services globe is drawn brighter, so it reads as the centre piece.
+      // The product screen: each particle a small square in the colour of its spot on the screen.
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      const sq = Math.max(1.5, cell * 0.92);
+      for (let i = 0; i < N; i++) {
+        if (hasT[i] !== 4) continue;
+        ctx.fillStyle = `rgb(${cr[i]},${cg[i]},${cb[i]})`;
+        ctx.fillRect(px[i] - sq / 2, py[i] - sq / 2, sq, sq);
+      }
+      ctx.globalCompositeOperation = "lighter";
+      // The laptop–phone sync stream, faint.
+      if (streamOn) {
+        ctx.fillStyle = "#9fd0ff";
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          if (hasT[i] !== 5) continue;
+          ctx.moveTo(px[i] + 1.3, py[i]);
+          ctx.arc(px[i], py[i], 1.3, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.fillStyle = TINT;
+      }
+      // The services globe and the agile ring are drawn brighter, so they read as centre pieces.
       ctx.globalAlpha = Math.min(1, alpha * 1.25);
       ctx.beginPath();
       for (let i = 0; i < N; i++) {
-        if (hasT[i] < 2) continue;
+        if (hasT[i] !== 2 && hasT[i] !== 3) continue;
         const r = size[i] + 0.35;
         ctx.moveTo(px[i] + r, py[i]);
         ctx.arc(px[i], py[i], r, 0, Math.PI * 2);
@@ -438,16 +579,28 @@ export function ParticleJourney() {
         rcx = g.left + 330 * rs;
         rcy = g.top + 230 * rs;
       }
-      let dlx = 0;
-      let dly = 0;
-      let drx = 0;
+      let slx = 0;
+      let sly = 0;
       let onDev = false;
-      if (baseEl && STOPS[current]?.id === "products") {
-        const b = baseEl.getBoundingClientRect();
-        dlx = b.left + b.width / 2;
-        dly = b.bottom + 14;
-        drx = b.width * 0.56;
+      // The stream runs from the laptop screen's right edge to the phone screen, along an arc.
+      let ax = 0;
+      let ay = 0;
+      let bx = 0;
+      let by = 0;
+      const scr = STOPS[current]?.id === "products" ? screenEl() : null;
+      if (scr) {
+        const b = scr.getBoundingClientRect();
+        slx = b.left + screenInset.l;
+        sly = b.top + screenInset.t;
         onDev = true;
+        const ph = devEl?.querySelector(".pshow-phone .phone-screen")?.getBoundingClientRect();
+        if (ph && mosaicAt && now - mosaicAt > 1500) {
+          streamOn = true;
+          ax = b.right - screenInset.r - 30;
+          ay = b.top + b.height * 0.45;
+          bx = ph.left + ph.width * 0.5;
+          by = ph.top + ph.height * 0.3;
+        }
       }
       const cs = Math.cos(spin);
       const sn = Math.sin(spin);
@@ -457,13 +610,27 @@ export function ParticleJourney() {
       for (let i = 0; i < N; i++) {
         let x = px[i];
         let y = py[i];
+        // Until the screen is built, stream particles drift with the background.
+        if (hasT[i] === 5) {
+          if (streamOn) {
+            gx[i] += dt * 0.00035 * gz[i] * gy[i];
+            if (gx[i] > 1) gx[i] -= 1;
+            if (gx[i] < 0) gx[i] += 1;
+            const u = gx[i];
+            const v = 1 - u;
+            const cxp = (ax + bx) / 2;
+            const cyp = Math.min(ay, by) - 70;
+            px[i] = v * v * ax + 2 * v * u * cxp + u * u * bx;
+            py[i] = v * v * ay + 2 * v * u * cyp + u * u * by;
+            vx[i] = vy[i] = 0;
+            continue;
+          }
+        }
         if (hasT[i] === 4 && onDev) {
-          gx[i] += dt * 0.00012;
-          const rr = gy[i] * drx;
-          vx[i] += (dlx + Math.cos(gx[i]) * rr - x) * 0.02 * k;
-          vy[i] += (dly + Math.sin(gx[i]) * rr * 0.12 - y) * 0.02 * k;
-          vx[i] *= 0.84;
-          vy[i] *= 0.84;
+          vx[i] += (slx + gx[i] - x) * 0.03 * k;
+          vy[i] += (sly + gy[i] - y) * 0.03 * k;
+          vx[i] *= 0.8;
+          vy[i] *= 0.8;
         } else if (hasT[i] === 3 && rs > 0) {
           gx[i] -= dt * 0.00018 * gz[i];
           if (gx[i] < RING_FROM) gx[i] += RING_TO - RING_FROM;
@@ -527,6 +694,7 @@ export function ParticleJourney() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", resize);
       window.removeEventListener(PRODUCT_SWITCH, onSwitch);
+      clearTimeout(builtTimer);
       document.documentElement.classList.remove("has-particles");
     };
   }, [host]);

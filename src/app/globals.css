@@ -2456,3 +2456,23 @@ html:not(.no-intro) .hero-in {
     transition: none;
   }
 }
+
+/* While the page particles run, they rebuild each product screen: the laptop's frame becomes a border so the
+   screen area is see-through, and the sharp screen fades in once the particle mosaic has formed. */
+.has-particles .pshow-laptop .laptop-screen {
+  padding: 0;
+  border: solid #111018;
+  border-width: 1.6rem 0.8rem 0.8rem;
+  background: transparent;
+}
+.has-particles .pshow-laptop .laptop-cam {
+  top: -0.95rem;
+}
+.has-particles .pshow-laptop .pshow-screen {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.has-particles .pshow-devices[data-built] .pshow-laptop .pshow-screen:not([data-out="true"]) {
+  opacity: 1;
+}
