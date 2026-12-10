@@ -2186,13 +2186,3 @@ html:not(.no-intro) .hero-in {
     animation: none;
   }
 }
-
-/* Particle hero hint */
-.pf-hint {
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid rgb(140 165 255 / 0.3);
-  background: rgb(11 16 48 / 0.7);
-  font-size: 0.85rem;
-  color: #c9d4ff;
-}

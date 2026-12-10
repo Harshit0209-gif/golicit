@@ -26,7 +26,6 @@ export function HeroSide() {
   if (mode === "city") return <City />;
   return (
     <div className="hidden h-[min(68svh,40rem)] items-end justify-center lg:flex" aria-hidden={mode === null}>
-      {mode === "particles" && <p className="pf-hint">Move through the particles. Click anywhere to shape them.</p>}
     </div>
   );
 }

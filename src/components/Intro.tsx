@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import { Logo } from "./brand/Logo";
 import { MARK_PATHS } from "./brand/paths";
 
-const COLORS = ["#5b8cff", "#38d6f5", "#a78bfa", "#7fb2ff", "#ffffff"];
+/** One soft blue-white at three brightness levels, matching the page particles. */
+const COLORS = ["#cfdcff", "#cfdcff", "#cfdcff"];
+const LEVELS = [0.35, 0.6, 0.95];
 /** Height of the logo on the loading screen, in CSS pixels (the mark's drawing is 264 × 271). */
 const MARK_H = 150;
 
@@ -72,7 +74,7 @@ export function Intro() {
         delay: Math.random() * 0.35,
         dur: 0.85 + Math.random() * 0.3,
         size: 0.8 + Math.random() * 1.2,
-        c: Math.random() < 0.08 ? 4 : Math.floor(Math.random() * 4),
+        c: Math.random() < 0.2 ? 2 : Math.random() < 0.5 ? 1 : 0,
       };
     });
 
@@ -87,7 +89,7 @@ export function Intro() {
       const fade = t < 1.45 ? 1 : Math.max(0, 1 - (t - 1.45) / 0.4);
       for (let c = 0; c < COLORS.length; c++) {
         ctx.fillStyle = COLORS[c];
-        ctx.globalAlpha = (c === 4 ? 0.95 : 0.85) * fade;
+        ctx.globalAlpha = LEVELS[c] * fade;
         ctx.beginPath();
         for (const p of ps) {
           if (p.c !== c) continue;

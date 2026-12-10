@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MARK_PATHS } from "../brand/paths";
 
-const COLORS = ["#5b8cff", "#38d6f5", "#a78bfa", "#7fb2ff", "#ffffff"];
+/** One soft blue-white, drawn at three brightness levels. */
+const TINT = "#cfdcff";
+const LEVELS = [0.28, 0.5, 0.85];
 
 type Shape = "GOLICIT" | "screen" | "Let's build" | "mark" | "ring" | "devices" | "skyline" | "</>" | "check" | "envelope";
 
@@ -16,7 +18,7 @@ type Shape = "GOLICIT" | "screen" | "Let's build" | "mark" | "ring" | "devices" 
 type Stop = { id: string; anchor: string; shape: Shape; x: [number, number]; y: [number, number]; alpha: number };
 
 const STOPS: Stop[] = [
-  { id: "home", anchor: "#home", shape: "GOLICIT", x: [0.52, 0.95], y: [0.16, 0.84], alpha: 1 },
+  { id: "home", anchor: "#home", shape: "mark", x: [0.56, 0.94], y: [0.18, 0.82], alpha: 0.9 },
   { id: "about", anchor: "#about", shape: "mark", x: [0.74, 0.96], y: [0.04, 0.36], alpha: 0.6 },
   { id: "solutions", anchor: ".svc-stage", shape: "ring", x: [0.47, 0.99], y: [0.12, 0.98], alpha: 0.4 },
   { id: "products", anchor: "#products", shape: "devices", x: [0.66, 0.97], y: [0.04, 0.34], alpha: 0.6 },
@@ -26,7 +28,8 @@ const STOPS: Stop[] = [
   { id: "why", anchor: "#why", shape: "check", x: [0.7, 0.96], y: [0.04, 0.34], alpha: 0.6 },
   { id: "contact", anchor: "#contact", shape: "envelope", x: [0.6, 0.94], y: [0.01, 0.2], alpha: 0.45 },
 ];
-const HERO_SHAPES: Shape[] = ["GOLICIT", "screen", "Let's build"];
+/** Sections other than the hero keep a calm background and form no symbol. */
+const QUIET = 0.38;
 
 /** Draws a shape filling a w×h box, for sampling into points. */
 function drawShape(o: CanvasRenderingContext2D, shape: Shape, w: number, h: number) {
@@ -167,9 +170,9 @@ function drawShape(o: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
 }
 
 /**
- * One field of particles behind the whole home page. In the hero they drift like a fluid, stir under the
- * pointer and form the Golicit name (click to burst them into a product screen or a phrase). As you scroll,
- * the same particles reform into each section's symbol beside its content, so the page reads as one piece.
+ * One calm field of particles behind the whole home page, in a single soft blue-white. They drift slowly and
+ * part gently around the pointer. In the hero they gather into the Golicit logo; further down they stay a quiet
+ * background so the content leads.
  */
 export function ParticleJourney() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -182,7 +185,7 @@ export function ParticleJourney() {
     const ctx = cv.getContext("2d")!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = window.innerWidth < 768;
-    const N = small ? 1400 : 3400;
+    const N = small ? 700 : 1600;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
     const px = new Float32Array(N);
@@ -207,8 +210,8 @@ export function ParticleJourney() {
     for (let i = 0; i < N; i++) {
       px[i] = Math.random() * W;
       py[i] = Math.random() * H;
-      col[i] = Math.random() < 0.06 ? 4 : Math.floor(Math.random() * 4);
-      size[i] = 0.6 + Math.random() * 1.4;
+      col[i] = Math.random() < 0.15 ? 2 : Math.random() < 0.5 ? 1 : 0;
+      size[i] = 0.5 + Math.random() * 0.8;
     }
 
     /** The band a stop's symbol occupies; phones use a band near the top of the section. */
@@ -218,7 +221,6 @@ export function ParticleJourney() {
     };
 
     let current = -1;
-    let heroShape = 0;
     let anchorEl: Element | null = null;
     let bandTop = 0;
     let alpha = 1;
@@ -239,7 +241,7 @@ export function ParticleJourney() {
         for (let x = 0; x < oc.width; x += step) if (data[(y * oc.width + x) * 4 + 3] > 128) pts.push(b.x + x, y);
       hasT.fill(0);
       const count = pts.length / 2;
-      const use = Math.min(N, count);
+      const use = Math.min(Math.floor(N * 0.75), count);
       const order = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
       for (let k = 0; k < use; k++) {
         const i = order[k];
@@ -247,16 +249,6 @@ export function ParticleJourney() {
         rx[i] = pts[j] + (Math.random() - 0.5) * 2;
         ry[i] = pts[j + 1] + (Math.random() - 0.5) * 2;
         hasT[i] = 1;
-      }
-    };
-    const burst = (cx: number, cy: number, power: number) => {
-      for (let i = 0; i < N; i++) {
-        const dx = px[i] - cx;
-        const dy = py[i] - cy;
-        const d = Math.hypot(dx, dy) || 1;
-        const k = Math.max(0, 1 - d / 560) * power;
-        vx[i] += (dx / d) * k;
-        vy[i] += (dy / d) * k;
       }
     };
 
@@ -275,11 +267,11 @@ export function ParticleJourney() {
       current = i;
       const st = STOPS[i];
       anchorEl = document.querySelector(st.anchor);
-      alphaGoal = st.alpha;
+      alphaGoal = st.id === "home" ? st.alpha : QUIET;
       hasT.fill(0);
       clearTimeout(pending);
-      // Let them scatter for a moment, then gather into the new symbol.
-      pending = window.setTimeout(() => form(st, st.id === "home" ? HERO_SHAPES[heroShape % HERO_SHAPES.length] : st.shape), still ? 0 : 420);
+      // Only the hero gathers into a shape: the Golicit logo.
+      if (st.id === "home") pending = window.setTimeout(() => form(st, "mark"), still ? 0 : 300);
     };
 
     const mouse = { x: -9999, y: -9999, vx: 0, vy: 0 };
@@ -290,22 +282,13 @@ export function ParticleJourney() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    const onDown = (e: PointerEvent) => {
-      if (STOPS[current]?.id !== "home") return;
-      if ((e.target as HTMLElement).closest("a, button, input, textarea, select, .spark")) return;
-      burst(e.clientX, e.clientY, 14);
-      heroShape++;
-      hasT.fill(0);
-      clearTimeout(pending);
-      pending = window.setTimeout(() => form(STOPS[0], HERO_SHAPES[heroShape % HERO_SHAPES.length]), 280);
-    };
 
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
-      for (let c = 0; c < COLORS.length; c++) {
-        ctx.fillStyle = COLORS[c];
-        ctx.globalAlpha = (c === 4 ? 0.9 : 0.75) * alpha;
+      ctx.fillStyle = TINT;
+      for (let c = 0; c < LEVELS.length; c++) {
+        ctx.globalAlpha = LEVELS[c] * alpha;
         ctx.beginPath();
         for (let i = 0; i < N; i++) {
           if (col[i] !== c) continue;
@@ -325,7 +308,6 @@ export function ParticleJourney() {
     }
 
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown);
     window.addEventListener("resize", resize);
     const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 3300;
     let started = false;
@@ -353,29 +335,32 @@ export function ParticleJourney() {
         top = Math.max(r.top, 96 - bandTop);
         top = Math.min(top, r.bottom - bandTop - 40);
       }
-      const R = small ? 90 : 150;
+      const R = small ? 70 : 110;
       for (let i = 0; i < N; i++) {
         let x = px[i];
         let y = py[i];
         if (hasT[i]) {
-          vx[i] += (rx[i] - x) * 0.016 * k;
-          vy[i] += (ry[i] + top - y) * 0.016 * k;
-          vx[i] *= 0.86;
-          vy[i] *= 0.86;
+          vx[i] += (rx[i] - x) * 0.006 * k;
+          vy[i] += (ry[i] + top - y) * 0.006 * k;
+          vx[i] *= 0.88;
+          vy[i] *= 0.88;
         } else {
-          const ang = Math.sin(x * 0.0035 + t * 0.35) * 2.1 + Math.cos(y * 0.0042 - t * 0.27) * 2.1;
-          vx[i] += Math.cos(ang) * 0.05 * k;
-          vy[i] += Math.sin(ang) * 0.05 * k;
-          vx[i] *= 0.965;
-          vy[i] *= 0.965;
+          // A slow, steady drift up and to the right, like dust in a beam of light.
+          const ang = -0.5 + Math.sin(x * 0.002 + t * 0.08) * 0.6 + Math.cos(y * 0.0025 - t * 0.06) * 0.6;
+          vx[i] += Math.cos(ang) * 0.006 * k;
+          vy[i] += Math.sin(ang) * 0.006 * k;
+          vx[i] *= 0.985;
+          vy[i] *= 0.985;
         }
+        // The pointer gently parts the particles near it.
         const dx = x - mouse.x;
         const dy = y - mouse.y;
         const d2 = dx * dx + dy * dy;
-        if (d2 < R * R) {
-          const f = 1 - Math.sqrt(d2) / R;
-          vx[i] += (mouse.vx * 0.09 - dy * 0.004) * f;
-          vy[i] += (mouse.vy * 0.09 + dx * 0.004) * f;
+        if (d2 < R * R && d2 > 1) {
+          const d = Math.sqrt(d2);
+          const f = (1 - d / R) * 0.35;
+          vx[i] += (dx / d) * f;
+          vy[i] += (dy / d) * f;
         }
         x += vx[i] * k;
         y += vy[i] * k;
@@ -399,7 +384,6 @@ export function ParticleJourney() {
       clearTimeout(go);
       clearTimeout(pending);
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("resize", resize);
     };
   }, [host]);
