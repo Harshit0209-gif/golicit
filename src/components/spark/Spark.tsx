@@ -78,7 +78,7 @@ export function Spark() {
   /* Appear once the opening curtain has lifted. */
   useEffect(() => {
     if (!home) return;
-    const delay = document.documentElement.classList.contains("no-intro") ? 900 : 2900;
+    const delay = document.documentElement.classList.contains("no-intro") ? 900 : 3600;
     const t = setTimeout(() => {
       setReady(true);
       setOpen(true);

@@ -327,7 +327,7 @@ export function ParticleJourney() {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("resize", resize);
-    const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 2600;
+    const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 3300;
     let started = false;
     const go = window.setTimeout(() => (started = true), startDelay);
 
