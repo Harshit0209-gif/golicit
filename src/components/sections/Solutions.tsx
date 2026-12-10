@@ -276,7 +276,7 @@ export function Solutions() {
               {[0, 0.25, 0.5, 0.75].map((k) => (
                 <ellipse key={k} rx={GLOBE * Math.abs(Math.cos((k + spin * 2) * Math.PI))} ry={GLOBE} className="svc-globe-line" />
               ))}
-              <g transform="translate(-24 -25) scale(0.18)">
+              <g transform="translate(-23.76 -24.39) scale(0.18)">
                 {MARK_PATHS.map((d) => (
                   <path key={d.slice(0, 20)} d={d} fill="#ffffff" />
                 ))}

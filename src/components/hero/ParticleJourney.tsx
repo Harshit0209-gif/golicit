@@ -208,8 +208,9 @@ export function ParticleJourney() {
     let W = 0;
     let H = 0;
     const resize = () => {
-      W = window.innerWidth;
-      H = window.innerHeight;
+      // The canvas's own size, which leaves out the scrollbar, so particles line up with the page exactly.
+      W = cv.clientWidth || document.documentElement.clientWidth;
+      H = cv.clientHeight || window.innerHeight;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
