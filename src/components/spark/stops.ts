@@ -26,7 +26,7 @@ export const STOPS: Stop[] = [
   {
     id: "solutions",
     side: "right",
-    y: 0.86,
+    y: 0.15,
     face: "excited",
     text: "Ooh, this is everything we build! Keep scrolling and I'll spin the ring through each service.",
   },

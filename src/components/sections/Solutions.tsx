@@ -219,13 +219,14 @@ export function Solutions() {
   return (
     <div ref={root} id="solutions" className="svc" data-pinned={pinned}>
       <section aria-labelledby="solutions-title" className="svc-stage">
-        <div className="shell grid h-full items-center gap-10 py-28 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-6 lg:py-0 lg:pt-16">
+        {/* The heading runs across the top; the service card and the orbit sit side by side below it. */}
+        <div className="shell flex h-full flex-col justify-center gap-[clamp(1.5rem,4svh,3rem)] py-28 lg:py-0 lg:pt-20">
+          <h2 id="solutions-title" className="svc-title">
+            Every service you need to <span className="text-[#5b8cff]">go digital,</span> under one roof.
+          </h2>
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-6">
           <div className="order-1">
-            <h2 id="solutions-title" className="h-section">
-              Every service you need to <span className="text-[#5b8cff]">go digital,</span> under one roof.
-            </h2>
-
-            <div className="svc-card mt-8" aria-live="polite">
+            <div className="svc-card" aria-live="polite">
               <div key={s.id} className="svc-card-in">
                 <div className="flex items-start justify-between gap-6">
                   <p className="font-display leading-none">
@@ -289,6 +290,7 @@ export function Solutions() {
             {byDepth(tech.filter(front)).map(techLabel)}
             {byDepth(nodes.filter(front)).map(node)}
           </svg>
+          </div>
         </div>
       </section>
     </div>
