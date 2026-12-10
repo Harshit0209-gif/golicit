@@ -6,7 +6,7 @@ const STATEMENT =
 
 export function About() {
   return (
-    <section id="about" className="relative overflow-hidden py-28 md:py-44">
+    <section id="about" className="relative overflow-hidden py-28 md:py-40">
       <div className="shell">
         <h2 className="h-section max-w-5xl" data-split>
           <Split text="More than technology. We build what comes next." />

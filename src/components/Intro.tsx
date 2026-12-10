@@ -71,8 +71,8 @@ export function Intro() {
         ty,
         cx: (sx + tx) / 2 - (ty - sy) * bend,
         cy: (sy + ty) / 2 + (tx - sx) * bend,
-        delay: Math.random() * 0.35,
-        dur: 0.85 + Math.random() * 0.3,
+        delay: Math.random() * 0.2,
+        dur: 0.6 + Math.random() * 0.2,
         size: 0.8 + Math.random() * 1.2,
         c: Math.random() < 0.2 ? 2 : Math.random() < 0.5 ? 1 : 0,
       };
@@ -86,7 +86,7 @@ export function Intro() {
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
       // Fade the particles once the solid mark has lit up.
-      const fade = t < 1.45 ? 1 : Math.max(0, 1 - (t - 1.45) / 0.4);
+      const fade = t < 1.05 ? 1 : Math.max(0, 1 - (t - 1.05) / 0.3);
       for (let c = 0; c < COLORS.length; c++) {
         ctx.fillStyle = COLORS[c];
         ctx.globalAlpha = LEVELS[c] * fade;
@@ -102,10 +102,10 @@ export function Intro() {
         }
         ctx.fill();
       }
-      el.style.setProperty("--p", Math.min(1, t / 1.95).toFixed(3));
-      if (t >= 1.2 && el.dataset.stage !== "lit" && el.dataset.stage !== "out") el.dataset.stage = "lit";
-      if (t >= 1.95) el.dataset.stage = "out";
-      if (t < 2.2) raf = requestAnimationFrame(frame);
+      el.style.setProperty("--p", Math.min(1, t / 1.4).toFixed(3));
+      if (t >= 0.85 && el.dataset.stage !== "lit" && el.dataset.stage !== "out") el.dataset.stage = "lit";
+      if (t >= 1.4) el.dataset.stage = "out";
+      if (t < 1.6) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);

@@ -4,7 +4,7 @@ import { Split } from "../Split";
 
 export function Technology() {
   return (
-    <section id="technology" aria-labelledby="technology-title" className="relative overflow-hidden border-y border-line bg-surface/40 py-28 md:py-40">
+    <section id="technology" aria-labelledby="technology-title" className="relative overflow-hidden border-y border-line bg-surface/85 py-28 md:py-40">
       <div className="shell">
         <h2 id="technology-title" className="h-section max-w-4xl" data-split>
           <Split text="Engineering from the screen down to the server" />

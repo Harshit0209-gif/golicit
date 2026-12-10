@@ -221,7 +221,7 @@ export function Solutions() {
       <section aria-labelledby="solutions-title" className="svc-stage">
         <div className="shell grid h-full items-center gap-10 py-28 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-6 lg:py-0 lg:pt-16">
           <div className="order-1">
-            <h2 id="solutions-title" className="text-[clamp(2.3rem,4.4vw,4.2rem)] leading-[0.98] font-bold tracking-[-0.045em]">
+            <h2 id="solutions-title" className="h-section">
               Every service you need to <span className="text-[#5b8cff]">go digital,</span> under one roof.
             </h2>
 

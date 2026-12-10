@@ -133,7 +133,7 @@ export function ContactForm() {
     );
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="relative grid gap-x-5 gap-y-6 rounded-3xl border border-line bg-surface/70 p-6 shadow-[0_40px_120px_-40px_rgb(102_126_234/0.5)] backdrop-blur-xl sm:grid-cols-2 sm:p-10">
+    <form ref={form} onSubmit={submit} noValidate className="relative grid gap-x-5 gap-y-6 rounded-3xl border border-line bg-surface/95 p-6 shadow-[0_40px_120px_-40px_rgb(102_126_234/0.5)] backdrop-blur-xl sm:grid-cols-2 sm:p-10">
       <div>
         {label("name", "Name")}
         <input {...props("name")} autoComplete="name" maxLength={LIMITS.name} required />

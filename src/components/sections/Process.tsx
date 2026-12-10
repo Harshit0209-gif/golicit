@@ -5,8 +5,9 @@ import { MARK_PATHS } from "@/components/brand/paths";
 import { process_ } from "@/content/site";
 
 /** Step colours, matching the classic Agile cycle diagram, with a darker shade for each raised edge. */
-const COLORS = ["#ff5f5f", "#ff8a5c", "#ffc53d", "#5b6ee1", "#3cc9a0", "#2ed573"];
-const EDGES = ["#c43f45", "#cf6337", "#c9951a", "#3d4cae", "#24977a", "#1fa154"];
+/** Step colours from the site's palette: blues, cyans and a violet, each with a darker shade for its raised edge. */
+const COLORS = ["#7f9bff", "#5b8cff", "#3d6bff", "#38d6f5", "#2aa8d8", "#a78bfa"];
+const EDGES = ["#4c63c4", "#3557c9", "#2443b8", "#1f8fae", "#18779c", "#7a5fd0"];
 const IDLE = "#14112a";
 const IDLE_EDGE = "#0b0918";
 const N = process_.length;
@@ -169,10 +170,12 @@ export function Process() {
       fill: on ? COLORS[i] : done ? DONE[i] : IDLE,
       edge: on ? EDGES[i] : done ? DONE_EDGE[i] : IDLE_EDGE,
       text: on ? "#ffffff" : done ? "rgb(255 255 255 / 0.6)" : COLORS[i],
-      stroke: on ? "#ffffff" : done ? "#07060f" : COLORS[i],
+      stroke: on ? "#ffffff" : COLORS[i],
       strokeWidth: on ? 3 : done ? 2 : 1.5,
       on,
       glow: COLORS[i],
+      // How solid the fill is when the page particles draw the ring underneath (see .has-particles).
+      fo: on ? 0.6 : done ? 0.3 : 0.1,
       style: {
         transform: `translate(${(lift * Math.cos(rad(mid))).toFixed(1)}px, ${(lift * Math.sin(rad(mid))).toFixed(1)}px)`,
         transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
@@ -195,7 +198,7 @@ export function Process() {
 
   const shape = (d: string, s: ReturnType<typeof state>) => (
     <>
-      <path d={d} transform={`translate(0 ${DEPTH})`} fill={s.edge} style={{ transition: "fill 0.5s" }} />
+      <path d={d} transform={`translate(0 ${DEPTH})`} fill={s.edge} data-fill style={{ transition: "fill 0.5s, fill-opacity 0.5s", "--fo": s.fo } as React.CSSProperties} />
       <path
         d={d}
         fill={s.fill}
@@ -203,7 +206,8 @@ export function Process() {
         strokeWidth={s.strokeWidth}
         strokeLinejoin="round"
         className={s.on ? "agile-on" : undefined}
-        style={{ transition: "fill 0.5s, stroke 0.4s", "--glow": s.glow } as React.CSSProperties}
+        data-fill
+        style={{ transition: "fill 0.5s, stroke 0.4s, fill-opacity 0.5s", "--glow": s.glow, "--fo": s.fo } as React.CSSProperties}
       />
     </>
   );
@@ -216,7 +220,7 @@ export function Process() {
       <section id="process" aria-labelledby="process-title" className="agile-stage">
         <div className="shell flex flex-col pt-28 pb-12 lg:h-full lg:justify-center lg:py-0 lg:pt-20">
           <div className="mx-auto max-w-3xl text-center">
-            <h2 id="process-title" className="text-[clamp(2.2rem,4.2vw,3.8rem)] leading-[1] font-bold tracking-[-0.045em]">
+            <h2 id="process-title" className="h-section">
               Our agile delivery cycle
             </h2>
             <p className="lede mx-auto mt-4 text-mute">Six steps, repeated in iterations. Every release is reviewed and feeds the next one.</p>

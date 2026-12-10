@@ -28,6 +28,9 @@ const STOPS: Stop[] = [
   { id: "why", anchor: "#why", shape: "check", x: [0.7, 0.96], y: [0.04, 0.34], alpha: 0.6 },
   { id: "contact", anchor: "#contact", shape: "envelope", x: [0.6, 0.94], y: [0.01, 0.2], alpha: 0.45 },
 ];
+/** The agile ring runs from 100° round to -235° (SVG angles); its particles flow along it. */
+const RING_FROM = (-235 * Math.PI) / 180;
+const RING_TO = (100 * Math.PI) / 180;
 /** Sections other than the hero keep a calm background and form no symbol. */
 const QUIET = 0.38;
 
@@ -200,6 +203,7 @@ export function ParticleJourney() {
     const gy = new Float32Array(N);
     const gz = new Float32Array(N);
     let globeEl: Element | null = null;
+    let ringEl: Element | null = null;
     // The particles that make up the hero logo; the same particles later form the services globe.
     let logo: number[] = [];
     let spin = 0;
@@ -278,11 +282,23 @@ export function ParticleJourney() {
       current = i;
       const st = STOPS[i];
       anchorEl = document.querySelector(st.anchor);
-      alphaGoal = st.id === "home" ? st.alpha : st.id === "solutions" ? 0.75 : QUIET;
+      alphaGoal = st.id === "home" ? st.alpha : st.id === "solutions" || st.id === "process" ? 0.75 : QUIET;
       hasT.fill(0);
       clearTimeout(pending);
       // The hero gathers into the Golicit logo; the services section into a revolving globe at its centre.
       if (st.id === "home") pending = window.setTimeout(() => form(st, "mark"), still ? 0 : 300);
+      // The agile cycle: the same particles fill its ring and stream around it in the cycle's direction.
+      if (st.id === "process") {
+        ringEl = document.querySelector(".agile-figure");
+        if (!ringEl) return;
+        const members = logo.length ? logo : Array.from({ length: N }, (_, j) => j).sort(() => Math.random() - 0.5).slice(0, Math.floor(N * 0.75));
+        members.forEach((i, k) => {
+          gx[i] = RING_FROM + ((k * 0.6180339887) % 1) * (RING_TO - RING_FROM); // angle
+          gy[i] = Math.sqrt(Math.random()); // radius share, even over the area
+          gz[i] = 0.35 + Math.random() * 0.65; // speed
+          hasT[i] = 3;
+        });
+      }
       if (st.id === "solutions") {
         globeEl = document.querySelector(".svc-globe");
         if (!globeEl) return;
@@ -320,7 +336,7 @@ export function ParticleJourney() {
         ctx.globalAlpha = LEVELS[c] * alpha;
         ctx.beginPath();
         for (let i = 0; i < N; i++) {
-          if (col[i] !== c || hasT[i] === 2) continue;
+          if (col[i] !== c || hasT[i] >= 2) continue;
           ctx.moveTo(px[i] + size[i], py[i]);
           ctx.arc(px[i], py[i], size[i], 0, Math.PI * 2);
         }
@@ -330,7 +346,7 @@ export function ParticleJourney() {
       ctx.globalAlpha = Math.min(1, alpha * 1.25);
       ctx.beginPath();
       for (let i = 0; i < N; i++) {
-        if (hasT[i] !== 2) continue;
+        if (hasT[i] < 2) continue;
         const r = size[i] + 0.35;
         ctx.moveTo(px[i] + r, py[i]);
         ctx.arc(px[i], py[i], r, 0, Math.PI * 2);
@@ -350,7 +366,7 @@ export function ParticleJourney() {
     window.addEventListener("resize", resize);
     // While the particles run they draw the services globe, so its drawn lines step aside.
     document.documentElement.classList.add("has-particles");
-    const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 3300;
+    const startDelay = document.documentElement.classList.contains("no-intro") ? 900 : 2400;
     let started = false;
     const go = window.setTimeout(() => (started = true), startDelay);
 
@@ -387,6 +403,16 @@ export function ParticleJourney() {
         gr = (g.width / 2) * 0.96;
         spin += dt * 0.00032;
       }
+      // The agile ring, in the diagram's own units (viewBox 590 × 470, centre 330, 230; radii 118 to 200).
+      let rcx = 0;
+      let rcy = 0;
+      let rs = 0;
+      if (ringEl && STOPS[current]?.id === "process") {
+        const g = ringEl.getBoundingClientRect();
+        rs = g.width / 590;
+        rcx = g.left + 330 * rs;
+        rcy = g.top + 230 * rs;
+      }
       const cs = Math.cos(spin);
       const sn = Math.sin(spin);
       const ct = Math.cos(0.38);
@@ -395,7 +421,15 @@ export function ParticleJourney() {
       for (let i = 0; i < N; i++) {
         let x = px[i];
         let y = py[i];
-        if (hasT[i] === 2 && gr > 0) {
+        if (hasT[i] === 3 && rs > 0) {
+          gx[i] -= dt * 0.00018 * gz[i];
+          if (gx[i] < RING_FROM) gx[i] += RING_TO - RING_FROM;
+          const rad = (122 + gy[i] * 74) * rs;
+          vx[i] += (rcx + Math.cos(gx[i]) * rad - x) * 0.02 * k;
+          vy[i] += (rcy + Math.sin(gx[i]) * rad - y) * 0.02 * k;
+          vx[i] *= 0.82;
+          vy[i] *= 0.82;
+        } else if (hasT[i] === 2 && gr > 0) {
           const x1 = gx[i] * cs - gz[i] * sn;
           const z1 = gx[i] * sn + gz[i] * cs;
           const y1 = gy[i] * ct - z1 * st2;
