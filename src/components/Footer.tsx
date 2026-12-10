@@ -4,7 +4,7 @@ import { Logo } from "./brand/Logo";
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-line pt-20 pb-8">
+    <footer className="relative z-[1] overflow-hidden border-t border-line pt-20 pb-8">
       <div className="shell relative">
         <div className="grid gap-12 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>

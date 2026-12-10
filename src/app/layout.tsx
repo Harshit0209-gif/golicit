@@ -68,7 +68,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Header />
-        <main id="main">{children}</main>
+        <main id="main" className="relative z-[1]">
+          {children}
+        </main>
         <Footer />
         <Motion />
         <Spark />

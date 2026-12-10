@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { City } from "./City";
-import { ParticleField } from "./ParticleField";
+import { ParticleJourney } from "./ParticleJourney";
 
 type Mode = "particles" | "city";
 
@@ -15,9 +15,9 @@ function useMode(): Mode | null {
   return mode;
 }
 
-/** Full-bleed background layer of the hero (the particle field). */
+/** The particle field behind the whole home page (not used with the city). */
 export function HeroBackdrop() {
-  return useMode() === "particles" ? <ParticleField /> : null;
+  return useMode() === "particles" ? <ParticleJourney /> : null;
 }
 
 /** The right-hand side of the hero: the city, or room for the particle shapes with a hint. */

@@ -1188,7 +1188,15 @@ html:not(.no-intro) .hero-in {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: #03041a;
+}
+/* The particle field behind the home page; page content sits above it (main and footer are z-index 1). */
+.particle-journey {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* The design's content spans a wider frame than the rest of the site */
