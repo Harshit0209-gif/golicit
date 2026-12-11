@@ -6,8 +6,8 @@ const ACCENT = new Set(["running."]);
 const v = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 /**
- * Hero: a living city. The headline and actions sit on the left; on the right a small night-time city of schools,
- * clinics, law offices and shops runs on the Golicit Cloud, with live events travelling along its roads.
+ * Hero: the headline and actions on the left; behind the whole page, a field of particles that forms the Golicit
+ * logo on the right and later travels down the page to form each section's centre piece.
  */
 export function Hero() {
   let word = 0;

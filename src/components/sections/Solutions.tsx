@@ -6,8 +6,8 @@ import { MARK_PATHS } from "../brand/paths";
 import { DemoLink } from "../DemoLink";
 
 const N = solutions.length;
-/** Wide, tall-enough screens pin the section and turn the orbit as you scroll. */
-const MODE = "(min-width: 64rem) and (min-height: 36rem)";
+/** Every screen tall enough pins the section and turns the orbit as you scroll, phones included. */
+const MODE = "(min-height: 30rem)";
 
 /** Each service opens the contact form with the closest project type already chosen. */
 const PROJECT: Record<string, ProjectType> = {
@@ -220,12 +220,12 @@ export function Solutions() {
     <div ref={root} id="solutions" className="svc" data-pinned={pinned}>
       <section aria-labelledby="solutions-title" className="svc-stage">
         {/* The heading runs across the top; the service card and the orbit sit side by side below it. */}
-        <div className="shell flex h-full flex-col justify-center gap-[clamp(1.5rem,4svh,3rem)] py-28 lg:py-0 lg:pt-20">
+        <div className="shell flex h-full flex-col justify-center gap-[clamp(1rem,3svh,3rem)] pt-20 pb-6 lg:pb-0">
           <h2 id="solutions-title" className="svc-title">
             Every service you need to <span className="text-[#5b8cff]">go digital,</span> under one roof.
           </h2>
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-6">
-          <div className="order-1">
+          <div className="order-2 lg:order-1">
             <div className="svc-card" aria-live="polite">
               <div key={s.id} className="svc-card-in">
                 <div className="flex items-start justify-between gap-6">
@@ -259,7 +259,7 @@ export function Solutions() {
             </div>
           </div>
 
-          <svg viewBox="0 100 720 340" className="svc-orbit order-2 w-full" aria-hidden>
+          <svg viewBox="0 100 720 340" className="svc-orbit order-1 w-full lg:order-2" aria-hidden>
             {/* rings */}
             <ellipse cx={CX} cy={CY} rx={RX} ry={RY} className="svc-ring" />
             <ellipse cx={CX} cy={CY} rx={RX2} ry={RY2} className="svc-ring svc-ring-inner" />

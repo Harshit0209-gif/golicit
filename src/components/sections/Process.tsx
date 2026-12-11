@@ -64,8 +64,8 @@ function segment([a0, a1]: [number, number]) {
   ].join(" ");
 }
 
-/** Wide screens pin the section and step through it as you scroll. */
-const MODE = "(min-width: 64rem) and (min-height: 36rem)";
+/** Every screen tall enough pins the section and steps through it as you scroll; phones show the current step only. */
+const MODE = "(min-height: 30rem)";
 
 type Status = "done" | "on" | "next";
 
@@ -218,7 +218,7 @@ export function Process() {
   return (
     <div ref={root} className="agile" data-cycle={cycle}>
       <section id="process" aria-labelledby="process-title" className="agile-stage">
-        <div className="shell flex flex-col pt-28 pb-12 lg:h-full lg:justify-center lg:py-0 lg:pt-20">
+        <div className="shell flex h-full flex-col justify-center pt-20 pb-4 lg:py-0 lg:pt-20">
           <div className="mx-auto max-w-3xl text-center">
             <h2 id="process-title" className="h-section">
               Our agile delivery cycle
